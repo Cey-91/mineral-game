@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yer Bilimci: 광물 분류 코딩 · Kayaç, Maden, Mineral</title>
+<style>
+body{margin:0;padding:12px;background:#f1f8e9;color:#333;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;}
+h1{font-size:20px;margin:4px 0 2px;}
+.sub{font-size:13px;color:#666;margin-bottom:10px;}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.big{font-size:64px;text-align:center;line-height:1.2;}
+.nm{font-size:20px;font-weight:bold;text-align:center;margin-bottom:6px;}
+.q{font-size:15px;line-height:1.6;margin:8px 0;text-align:center;}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+button{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;}
+.yes{background:#43a047;color:#fff;}
+.no{background:#ef6c00;color:#fff;}
+.next{background:#1e88e5;color:#fff;}
+.ghost{background:#eceff1;color:#333;}
+pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;margin:6px 0;font-family:Consolas,"Courier New",monospace;}
+.hl{background:#fdd835;color:#222;border-radius:4px;padding:0 2px;}
+.msg{font-size:14px;line-height:1.6;min-height:40px;text-align:center;}
+.ok{color:#2e7d32;font-weight:bold;}
+.bad{color:#c62828;font-weight:bold;}
+.hidden{display:none;}
+.small{font-size:12px;color:#666;}
+</style>
+</head>
+<body>
+<h1>🪨 Yer Bilimci: 광물 분류 코딩</h1>
+<div class="sub">3. Sınıf Bilim · 3. Ünite: Yer Bilimciler İş Başında · Kayaç, Maden, Mineral</div>
+
+<div class="card">
+  <div class="small" style="text-align:center;">점수 · Puan: <span id="score">0</span> / <span id="total">0</span></div>
+  <div class="big" id="emo"></div>
+  <div class="nm" id="name"></div>
+  <div class="q" id="question"></div>
+  <div class="row" id="answers"></div>
+</div>
+
+<div class="card">
+  <div style="font-weight:bold;margin-bottom:4px;">💻 분류 규칙 코드 · Sınıflandırma kuralı</div>
+  <div class="small">컴퓨터처럼 질문을 차례로 확인해요. 같은 규칙으로 정리하면 됩니다.</div>
+  <pre><span id="l1">eğer (birden fazla madde var mı?) ise → KAYAÇ</span>
+<span id="l2">değilse eğer (insan çıkarıp kullanıyor mu?) ise → MADEN</span>
+<span id="l3">değilse → MİNERAL</span></pre>
+</div>
+
+<div class="card">
+  <div class="msg" id="msg"></div>
+  <div class="row" style="margin-top:6px;">
+    <button class="next hidden" id="nextBtn" onclick="nextItem()">다음 · Sonraki →</button>
+    <button class="ghost" onclick="restart()">↺ 처음부터 · Baştan</button>
+  </div>
+</div>
+
+<div class="card small">
+  <b>알아두기 · Bilmek güzel:</b><br>
+  🪨 <b>Kayaç · Kayaç</b>: 여러 가지 물질이 섞여 있는 것 (예: granit, kireçtaşı, bazalt)<br>
+  🔷 <b>Mineral · Mineral</b>: 땅에서 자연적으로 생긴 한 가지 물질 (예: kuvars, mika)<br>
+  🥇 <b>Maden · Maden</b>: 사람이 캐서 쓰는 값진 mineral (예: altın, gümüş, bakır)<br>
+  <br>※ 이 게임은 초등 수준에 맞게 단순화했어요.
+</div>
+
+<script>
+var ITEMS = [
+  { name: "granit · granit", e: "🪨", multi: true,  valuable: false, type: "KAYAÇ",
+    why: "여러 mineral이 섞여 있어요. · Birden fazla mineral içerir." },
+  { name: "kireçtaşı · kireçtaşı", e: "🪨", multi: true, valuable: false, type: "KAYAÇ",
+    why: "여러 물질이 섞여 있는 kayaç예요. · Birden fazla madde içerir." },
+  { name: "bazalt · bazalt", e: "🪨", multi: true, valuable: false, type: "KAYAÇ",
+    why: "화산에서 생긴 kayaç예요. · Volkanik bir kayaçtır." },
+  { name: "kuvars · kuvars", e: "🔷", multi: false, valuable: false, type: "MİNERAL",
+    why: "한 가지 자연 물질이고, 사람이 따로 캐지는 않아요. · Tek maddeli, doğal bir mineraldir." },
+  { name: "mika · mika", e: "✨", multi: false, valuable: false, type: "MİNERAL",
+    why: "반짝이는 얇은 mineral이에요. · Parlak, ince tabakalı bir mineraldir." },
+  { name: "altın · altın", e: "🥇", multi: false, valuable: true, type: "MADEN",
+    why: "한 가지 물질이고 사람이 캐서 값지게 써요. · Tek madde, insanlar çıkarıp değerlendirir." },
+  { name: "gümüş · gümüş", e: "🥈", multi: false, valuable: true, type: "MADEN",
+    why: "보석과 장신구에 쓰는 maden이에요. · Takı yapımında kullanılan bir madendir." },
+  { name: "bakır · bakır", e: "🟤", multi: false, valuable: true, type: "MADEN",
+    why: "전선 등을 만드는 데 쓰는 maden이에요. · Kablo yapımında kullanılan bir madendir." }
+];
+
+var order = [], idx = 0, score = 0, stage = 1, done = false;
+
+function shuffle(a) {
+  var b = a.slice();
+  for (var i = b.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = b[i]; b[i] = b[j]; b[j] = t;
+  }
+  return b;
+}
+
+function highlight(n) {
+  document.getElementById("l1").className = "";
+  document.getElementById("l2").className = "";
+  document.getElementById("l3").className = "";
+  if (n) document.getElementById("l" + n).className = "hl";
+}
+
+function setMsg(html) { document.getElementById("msg").innerHTML = html; }
+
+function show() {
+  var it = order[idx];
+  stage = 1;
+  document.getElementById("emo").innerHTML = it.e;
+  document.getElementById("name").innerHTML = it.name;
+  document.getElementById("score").innerHTML = score;
+  document.getElementById("total").innerHTML = idx;
+  ask();
+  setMsg("");
+  document.getElementById("nextBtn").classList.add("hidden");
+}
+
+function ask() {
+  highlight(stage);
+  if (stage === 1) {
+    document.getElementById("question").innerHTML =
+      "① 여러 가지 물질이 섞여 있나요?<br><span class=\"small\">Birden fazla madde var mı?</span>";
+  } else {
+    document.getElementById("question").innerHTML =
+      "② 사람이 캐서 값지게 쓰나요?<br><span class=\"small\">İnsan çıkarıp kullanıyor mu?</span>";
+  }
+  document.getElementById("answers").innerHTML =
+    '<button class="yes" onclick="answer(true)">예 · Evet</button>' +
+    '<button class="no" onclick="answer(false)">아니요 · Hayır</button>';
+}
+
+function answer(yes) {
+  if (done) return;
+  if (stage === 1) {
+    if (yes) { finish("KAYAÇ", 1); return; }
+    stage = 2;
+    ask();
+    return;
+  }
+  finish(yes ? "MADEN" : "MİNERAL", yes ? 2 : 3);
+}
+
+function finish(result, rule) {
+  done = true;
+  var it = order[idx];
+  var correct = (result === it.type);
+  highlight(rule);
+  if (correct) score++;
+  document.getElementById("score").innerHTML = score;
+  document.getElementById("answers").innerHTML = "";
+  document.getElementById("question").innerHTML = "결과 · Sonuç: <b>" + result + "</b>";
+  var head = correct
+    ? '<span class="ok">✅ 맞았어요! · Doğru!</span><br>'
+    : '<span class="bad">아쉬워요 · Olmadı.</span><br>';
+  setMsg(head + '<span class="small">정답 · Doğru cevap: ' + it.type + '<br>' + it.why + '</span>');
+  if (idx < order.length - 1) {
+    document.getElementById("nextBtn").classList.remove("hidden");
+  } else {
+    setMsg(head + '<b>🏆 끝! 점수 ' + score + ' / ' + order.length + '</b><br><span class="small">Tebrikler! Bitti.</span>');
+  }
+  document.getElementById("total").innerHTML = idx + 1;
+}
+
+function nextItem() {
+  if (idx < order.length - 1) {
+    idx++;
+    done = false;
+    show();
+  }
+}
+
+function restart() {
+  order = shuffle(ITEMS);
+  idx = 0;
+  score = 0;
+  done = false;
+  show();
+}
+
+restart();
+</script>
+</body>
+</html>
