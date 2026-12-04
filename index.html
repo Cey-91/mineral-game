@@ -3,54 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>광물 분류 코딩 · 쏭 · 쭌 · 림</title>
+<title>성경 퀴즈 · 광물 과학 · 쏭 · 쭌 · 림</title>
 <style>
 body{margin:0;background:#f1f8e9;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#333;}
-#pick{padding:16px;text-align:center;}
+.screen{padding:16px;text-align:center;}
 h1{font-size:22px;margin:12px 0 4px;}
 .sub{font-size:14px;color:#666;margin-bottom:16px;}
 .cards{display:grid;gap:12px;max-width:420px;margin:0 auto;}
 .pc{border:none;border-radius:16px;padding:18px;color:#fff;font-size:20px;font-weight:bold;cursor:pointer;display:flex;align-items:center;gap:12px;}
 .pc span{font-size:34px;}
 .pc-song{background:#4dabf7;} .pc-jun{background:#69db7c;} .pc-rim{background:#ffa94d;}
-#play{display:none;height:100vh;flex-direction:column;}
+.pc-bible{background:#845ef7;} .pc-sci{background:#20c997;}
+.hidden{display:none;}
+#play{height:100vh;flex-direction:column;}
+#play.hidden{display:none;}
+#play{display:flex;}
 #bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
 #bar b{font-size:16px;}
-#back{border:none;border-radius:8px;padding:8px 14px;background:#1e88e5;color:#fff;font-size:14px;cursor:pointer;}
+.btnb{border:none;border-radius:8px;padding:8px 14px;background:#1e88e5;color:#fff;font-size:14px;cursor:pointer;margin-left:6px;}
 iframe{flex:1;border:0;width:100%;}
 </style>
 </head>
 <body>
-<div id="pick">
-  <h1>🪨 광물 분류 코딩</h1>
-  <div class="sub">누가 할까요? · Kim oynayacak?</div>
+<div id="whoScreen" class="screen">
+  <h1>📚 누가 할까요?</h1>
+  <div class="sub">이름을 골라 주세요 · Kim oynayacak?</div>
   <div class="cards">
     <button class="pc pc-song" data-p="쏭"><span>🌟</span>쏭</button>
     <button class="pc pc-jun" data-p="쭌"><span>🌈</span>쭌</button>
     <button class="pc pc-rim" data-p="림"><span>🌼</span>림</button>
   </div>
 </div>
-<div id="play">
-  <div id="bar"><b id="who"></b><button id="back">↩ 다른 친구 · Başka</button></div>
-  <iframe id="frame" src="about:blank" title="광물 분류 코딩"></iframe>
+<div id="subjScreen" class="screen hidden">
+  <h1 id="subjTitle"></h1>
+  <div class="sub">무엇을 할까요? · Ne yapalım?</div>
+  <div class="cards">
+    <button class="pc pc-bible" id="pickBible"><span>📖</span>성경 퀴즈 · Kutsal Kitap</button>
+    <button class="pc pc-sci" id="pickSci"><span>🪨</span>광물 분류 과학 · Mineral Bilimi</button>
+  </div>
+  <div style="margin-top:16px;"><button class="btnb" id="backWho">↩ 다른 친구 · Başka</button></div>
+</div>
+<div id="play" class="hidden">
+  <div id="bar"><b id="who"></b><span><button class="btnb" id="backSubj">↩ 과목 · Ders</button><button class="btnb" id="backWho2">👤 이름 · İsim</button></span></div>
+  <iframe id="frame" src="about:blank" title="학습"></iframe>
 </div>
 <script>
-const pick = document.getElementById("pick"), play = document.getElementById("play");
-const frame = document.getElementById("frame"), who = document.getElementById("who");
-function openFor(name) {
-  localStorage.setItem("mineralWho", name);
-  who.textContent = name + " 님의 광물 분류";
-  frame.src = "mineral.html";
-  pick.style.display = "none";
-  play.style.display = "flex";
-}
-function closeApp() {
-  frame.src = "about:blank";
-  play.style.display = "none";
-  pick.style.display = "block";
-}
-document.querySelectorAll(".pc").forEach(b => b.onclick = () => openFor(b.dataset.p));
-document.getElementById("back").onclick = closeApp;
+let name = null;
+const $ = id => document.getElementById(id);
+function show(id) { ["whoScreen","subjScreen","play"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+function showWho() { name = null; $("frame").src = "about:blank"; show("whoScreen"); }
+function showSubj() { $("frame").src = "about:blank"; $("subjTitle").textContent = name + " 님, 무엇을 할까요?"; show("subjScreen"); }
+function openBible() { show("play"); $("who").textContent = name + " · 성경 퀴즈"; $("frame").src = "bible.html?who=" + encodeURIComponent(name); }
+function openSci() { show("play"); $("who").textContent = name + " · 광물 분류"; $("frame").src = "mineral.html"; }
+document.querySelectorAll(".pc[data-p]").forEach(b => b.onclick = () => { name = b.dataset.p; showSubj(); });
+$("pickBible").onclick = openBible;
+$("pickSci").onclick = openSci;
+$("backWho").onclick = showWho;
+$("backWho2").onclick = showWho;
+$("backSubj").onclick = showSubj;
 </script>
 </body>
 </html>
