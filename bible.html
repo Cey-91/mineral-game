@@ -119,6 +119,16 @@
   </div>
 </div></div>
 
+<div id="levelScreen" class="screen hidden"><div class="card">
+  <h1 id="lv_title"></h1>
+  <p class="sub" id="lv_sub"></p>
+  <div class="levels">
+    <button class="lv1" id="lv_0"></button>
+    <button class="lv2" id="lv_1"></button>
+    <button class="lv3" id="lv_2"></button>
+    <button class="lv4" id="lv_back"></button>
+  </div>
+</div></div>
 <div id="quizScreen" class="screen hidden"><div class="card">
   <div class="langbar">
     <button id="langKo" class="on">🇰🇷 한국어</button>
@@ -1074,7 +1084,7 @@ Object.assign(TR_L1, {
 const TR_ALL = TR_L1;
 
 const ALL = LEVELS.map((arr, i) => arr.concat(EXTRA[i]).slice(0, 200));
-const ROUND = 30;
+const ROUND = 15;
 const I18N = {
   ko: {
     title: "📖 성경 퀴즈", menuSub: "단계를 고르세요. 한 판에 20문제를 풀어요.\n틀리면 한 번 더 기회가 있고, 💡 힌트를 볼 수 있어요.\n정답을 맞히면 바로 다음 문제로 넘어가요.",
@@ -1141,7 +1151,7 @@ function setLang(l) {
 
 function startLevel(idx) {
   levelIdx = idx;
-  const source = currentProfile ? PROFILES[currentProfile].quiz() : [].concat(...ALL);
+  const source = (currentProfile === "rim" && idx === 0) ? KIN : ALL[idx];
   pool = shuffle(source.slice()).slice(0, ROUND);
   current = 0; history = [];
   $("menu").classList.add("hidden");
@@ -1386,14 +1396,30 @@ function refreshHome() {
   }
 }
 function showScreen(name) {
-  const map = { profile: "profileScreen", home: "homeScreen", quiz: "quizScreen", game: "gameScreen" };
+  const map = { profile: "profileScreen", home: "homeScreen", level: "levelScreen", quiz: "quizScreen", game: "gameScreen" };
   document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
   $(map[name]).classList.remove("hidden");
   window.scrollTo(0, 0);
 }
 function showProfiles() { currentProfile = null; showScreen("profile"); refreshHome(); }
 function showHome() { showScreen("home"); refreshHome(); }
-function startQuiz() { startLevel(PROFILES[currentProfile].label); }
+const LV_TXT = {
+  ko: { title: "📖 어떤 단계로 풀까요?", sub: "하고 싶은 단계를 골라 주세요 (한 번에 15문제)", back: "↩ 뒤로", names: ["초급", "중급", "고급"] },
+  tr: { title: "📖 Hangi seviyede oynayalım?", sub: "Bir seviye seçin (her turda 15 soru)", back: "↩ Geri", names: ["Başlangıç", "Orta", "İleri"] }
+};
+function showLevels() {
+  const T2 = LV_TXT[lang === "tr" ? "tr" : "ko"];
+  $("lv_title").textContent = T2.title;
+  $("lv_sub").textContent = T2.sub;
+  $("lv_0").textContent = T2.names[0];
+  $("lv_1").textContent = T2.names[1];
+  $("lv_2").textContent = T2.names[2];
+  $("lv_back").textContent = T2.back;
+  showScreen("level");
+}
+function startQuiz() { showLevels(); }
+[0, 1, 2].forEach(i => { $("lv_" + i).onclick = () => startLevel(i); });
+$("lv_back").onclick = showHome;
 function openGame() { showScreen("game"); window.gameOpen(PROFILES[currentProfile].game); }
 document.querySelectorAll(".pcard").forEach(b => {
   b.onclick = () => { currentProfile = b.dataset.p; showHome(); };

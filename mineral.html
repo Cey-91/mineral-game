@@ -18,6 +18,8 @@ button{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15
 .no{background:#ef6c00;color:#fff;}
 .next{background:#1e88e5;color:#fff;}
 .ghost{background:#eceff1;color:#333;}
+.lvl{width:100%;font-size:17px;padding:16px;border-radius:14px;color:#fff;margin-bottom:10px;}
+.lv-a{background:#43a047;} .lv-b{background:#1e88e5;} .lv-c{background:#8e24aa;}
 pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;margin:6px 0;font-family:Consolas,"Courier New",monospace;}
 .hl{background:#fdd835;color:#222;border-radius:4px;padding:0 2px;}
 .msg{font-size:14px;line-height:1.6;min-height:40px;text-align:center;}
@@ -28,156 +30,176 @@ pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13
 </style>
 </head>
 <body>
-<h1>🪨 Yer Bilimci: 광물 분류 코딩</h1>
-<div class="sub">3. Sınıf Bilim · 3. Ünite: Yer Bilimciler İş Başında · Kayaç, Maden, Mineral</div>
 
-<div class="card">
-  <div class="small" style="text-align:center;">점수 · Puan: <span id="score">0</span> / <span id="total">0</span></div>
-  <div class="big" id="emo"></div>
-  <div class="nm" id="name"></div>
-  <div class="q" id="question"></div>
-  <div class="row" id="answers"></div>
+<div id="levelScreen">
+  <h1>🪨 광물 분류 코딩 · Mineral Kodlama</h1>
+  <div class="sub">어떤 단계로 할까요? · Hangi seviye? (한 번에 15문제 · Her turda 15 soru)</div>
+  <button class="lvl lv-a" onclick="pickLevel(0)">초급 · Başlangıç</button>
+  <button class="lvl lv-b" onclick="pickLevel(1)">중급 · Orta</button>
+  <button class="lvl lv-c" onclick="pickLevel(2)">고급 · İleri</button>
 </div>
 
-<div class="card">
-  <div style="font-weight:bold;margin-bottom:4px;">💻 분류 규칙 코드 · Sınıflandırma kuralı</div>
-  <div class="small">컴퓨터처럼 질문을 차례로 확인해요. 같은 규칙으로 정리하면 됩니다.</div>
-  <pre><span id="l1">eğer (birden fazla madde var mı?) ise → KAYAÇ</span>
+<div id="gameScreen" class="hidden">
+  <h1>🪨 Yer Bilimci: 광물 분류 코딩</h1>
+  <div class="sub" id="levelName"></div>
+
+  <div class="card">
+    <div class="small" style="text-align:center;">진행 · İlerleme: <span id="progress"></span> · 점수 · Puan: <span id="score">0</span></div>
+    <div class="big" id="emo"></div>
+    <div class="nm" id="name"></div>
+    <div class="q" id="question"></div>
+    <div class="row" id="answers"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:bold;margin-bottom:4px;">💻 분류 규칙 코드 · Sınıflandırma kuralı</div>
+    <div class="small">컴퓨터처럼 질문을 차례로 확인해요. · Bilgisayar gibi soruları sırayla kontrol edin.</div>
+    <pre><span id="l1">eğer (birden fazla madde var mı?) ise → KAYAÇ</span>
 <span id="l2">değilse eğer (insan çıkarıp kullanıyor mu?) ise → MADEN</span>
 <span id="l3">değilse → MİNERAL</span></pre>
-</div>
+  </div>
 
-<div class="card">
-  <div class="msg" id="msg"></div>
-  <div class="row" style="margin-top:6px;">
-    <button class="next hidden" id="nextBtn" onclick="nextItem()">다음 · Sonraki →</button>
-    <button class="ghost" onclick="restart()">↺ 처음부터 · Baştan</button>
+  <div class="card">
+    <div class="msg" id="msg"></div>
+    <div class="row" style="margin-top:6px;">
+      <button class="next hidden" id="nextBtn" onclick="nextItem()">다음 · Sonraki →</button>
+      <button class="ghost" onclick="showLevels()">↺ 단계 바꾸기 · Seviye değiştir</button>
+    </div>
   </div>
 </div>
 
-<div class="card small">
-  <b>알아두기 · Bilmek güzel:</b><br>
-  🪨 <b>Kayaç · Kayaç</b>: 여러 가지 물질이 섞여 있는 것 (예: granit, kireçtaşı, bazalt)<br>
-  🔷 <b>Mineral · Mineral</b>: 땅에서 자연적으로 생긴 한 가지 물질 (예: kuvars, mika)<br>
-  🥇 <b>Maden · Maden</b>: 사람이 캐서 쓰는 값진 mineral (예: altın, gümüş, bakır)<br>
-  <br>※ 이 게임은 초등 수준에 맞게 단순화했어요.
-</div>
-
 <script>
-var ITEMS = [
-  { name: "granit · granit", e: "🪨", multi: true,  valuable: false, type: "KAYAÇ",
-    why: "여러 mineral이 섞여 있어요. · Birden fazla mineral içerir." },
-  { name: "kireçtaşı · kireçtaşı", e: "🪨", multi: true, valuable: false, type: "KAYAÇ",
-    why: "여러 물질이 섞여 있는 kayaç예요. · Birden fazla madde içerir." },
-  { name: "bazalt · bazalt", e: "🪨", multi: true, valuable: false, type: "KAYAÇ",
-    why: "화산에서 생긴 kayaç예요. · Volkanik bir kayaçtır." },
-  { name: "kuvars · kuvars", e: "🔷", multi: false, valuable: false, type: "MİNERAL",
-    why: "한 가지 자연 물질이고, 사람이 따로 캐지는 않아요. · Tek maddeli, doğal bir mineraldir." },
-  { name: "mika · mika", e: "✨", multi: false, valuable: false, type: "MİNERAL",
-    why: "반짝이는 얇은 mineral이에요. · Parlak, ince tabakalı bir mineraldir." },
-  { name: "altın · altın", e: "🥇", multi: false, valuable: true, type: "MADEN",
-    why: "한 가지 물질이고 사람이 캐서 값지게 써요. · Tek madde, insanlar çıkarıp değerlendirir." },
-  { name: "gümüş · gümüş", e: "🥈", multi: false, valuable: true, type: "MADEN",
-    why: "보석과 장신구에 쓰는 maden이에요. · Takı yapımında kullanılan bir madendir." },
-  { name: "bakır · bakır", e: "🟤", multi: false, valuable: true, type: "MADEN",
-    why: "전선 등을 만드는 데 쓰는 maden이에요. · Kablo yapımında kullanılan bir madendir." }
+const ROUND = 15;
+// 각 항목: [이름(한국어), 이름(튀르키예어), 그림, 분류, 이유(한국어), 이유(튀르키예어)]
+function it(ko, tr, e, type, why, whyTr) { const p = ko.split(" · "); return { ko: p[0], tr: p[1] || tr, e, type, why, whyTr }; }
+const LEVELS = [
+  [ // 초급
+    it("granit","granit","🪨","KAYAÇ","여러 광물이 섞여 있는 kayaç예요.","Birden fazla mineral içeren bir kayaçtır."),
+    it("kireçtaşı","kireçtaşı","🪨","KAYAÇ","여러 물질이 섞인 kayaç예요.","Birden fazla madde içeren bir kayaçtır."),
+    it("bazalt","bazalt","⬛","KAYAÇ","화산에서 식어서 생긴 kayaç예요.","Volkanın soğumasıyla oluşan bir kayaçtır."),
+    it("kumtaşı","kumtaşı","🏜️","KAYAÇ","모래 알갱이가 뭉쳐서 된 kayaç예요.","Kum tanelerinin birleşmesiyle oluşan bir kayaçtır."),
+    it("mermer","mermer","🏛️","KAYAÇ","여러 광물이 뭉쳐 된 kayaç예요.","Birkaç mineralin bir araya gelmesiyle oluşan kayaçtır."),
+    it("kuvars","kuvars","🔷","MİNERAL","한 가지 자연 물질이에요. 사람이 따로 쓰지 않아요.","Tek maddeli doğal bir mineraldir. İnsanlar doğrudan kullanmaz."),
+    it("mika","mika","✨","MİNERAL","반짝이는 얇은 판 모양의 mineral이에요.","Parlak, ince tabakalı bir mineraldir."),
+    it("kalsit","kalsit","🤍","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
+    it("jips","jips","❄️","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
+    it("altın","altın","🥇","MADEN","한 가지 물질이고 사람이 캐서 값지게 써요.","Tek madde, insanlar çıkarıp değerlendirir."),
+    it("은 · gümüş","gümüş","🥈","MADEN","보석과 장신구에 쓰는 maden이에요.","Takı yapımında kullanılan bir madendir."),
+    it("구리","bakır","🟤","MADEN","전선을 만드는 데 쓰는 maden이에요.","Kablo yapımında kullanılan bir madendir."),
+    it("철","demir","⚙️","MADEN","기계와 건물을 만드는 데 쓰는 maden이에요.","Makine ve yapı malzemesi olarak kullanılan bir madendir."),
+    it("알루미늄 원료 · boksit","boksit","🥫","KAYAÇ","여러 광물이 섞여 있는 암석이에요.","Birden fazla mineral içeren bir kayaçtır."),
+    it("셰일 · şeyl","şeyl","🪨","KAYAÇ","진흙이 쌓여 굳은 여러 물질의 kayaç예요.","Çamurun birikip sertleşmesiyle oluşan bir kayaçtır."),
+    it("장석 · feldspat","feldspat","🟫","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir.")
+  ],
+  [ // 중급
+    it("편마암 · gnays","gnays","🌀","KAYAÇ","열과 압력을 받아 바뀐 여러 광물의 kayaç예요.","Isı ve basınçla değişmiş, birden fazla minerali olan bir kayaçtır."),
+    it("점판암 · kiltaşı","kiltaşı","📐","KAYAÇ","얇은 층으로 쪼개지는 여러 광물의 kayaç예요.","İnce tabakalara ayrılan, birden fazla mineralli bir kayaçtır."),
+    it("응회암 · tüf","tüf","🌋","KAYAÇ","화산재가 굳어서 된 kayaç예요.","Volkan küllerinin sertleşmesiyle oluşan bir kayaçtır."),
+    it("역암 · konglomera","konglomera","🪨","KAYAÇ","큰 자갈이 섞여 뭉친 kayaç예요.","Büyük çakılların birleşmesiyle oluşan bir kayaçtır."),
+    it("안산암 · andezit","andezit","🌋","KAYAÇ","화산에서 만들어진 여러 광물의 kayaç예요.","Volkanik kökenli, birden fazla mineralli bir kayaçtır."),
+    it("반려암 · gabro","gabro","⚫","KAYAÇ","여러 광물이 섞인 어두운 색 kayaç예요.","Birden fazla mineral içeren koyu renkli bir kayaçtır."),
+    it("휘석 · piroksen","piroksen","🔸","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir."),
+    it("감람석 · olivin","olivin","🟢","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir."),
+    it("각섬석 · amfibol","amfibol","🔹","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir."),
+    it("인회석 · apatit","apatit","🟦","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir."),
+    it("아연 · çinko","çinko","🔩","MADEN","철을 막는 데 쓰는 maden이에요.","Demiri korumak için kullanılan bir madendir."),
+    it("납 · kurşun","kurşun","🔘","MADEN","배터리와 방패를 만드는 maden이에요.","Akü ve koruyucu malzemeler için kullanılan bir madendir."),
+    it("주석 · kalay","kalay","🥫","MADEN","그릇과 납땜에 쓰는 maden이에요.","Kaplama ve lehimleme için kullanılan bir madendir."),
+    it("니켈 · nikel","nikel","🪙","MADEN","동전과 합금에 쓰는 maden이에요.","Madeni para ve alaşımlarda kullanılan bir madendir."),
+    it("크롬 · krom","krom","🧪","MADEN","스테인리스강을 만드는 maden이에요.","Paslanmaz çelik yapımında kullanılan bir madendir."),
+    it("자철석 · manyetit","manyetit","🧲","MADEN","철을 얻는 광석이에요.","Demir elde edilen bir cevherdir."),
+    it("적철석 · hematit","hematit","🔴","MADEN","철을 얻는 광석이에요.","Demir elde edilen bir cevherdir."),
+    it("망간 · mangan","mangan","🔗","MADEN","강철을 단단하게 만드는 maden이에요.","Çeliği sertleştirmek için kullanılan bir madendir."),
+    it("황 · kükürt","kükürt","🟡","MADEN","화학 공업에 쓰는 maden이에요.","Kimya sanayisinde kullanılan bir madendir."),
+    it("황철석 · pirit","pirit","✨","MİNERAL","금처럼 보이지만 한 가지 광물이에요.","Altın gibi görünse de tek bir mineraldir.")
+  ],
+  [ // 고급
+    it("암염 · tuz","tuz","🧂","MADEN","광물이지만 사람이 캐서 소금으로 써요.","Mineral olsa da insanlar çıkarıp tuz olarak kullanır."),
+    it("흑연 · grafit","grafit","✏️","MADEN","한 가지 광물이지만 캐서 연필 심 등에 써요.","Tek mineral, ama çıkarılıp kalem ucu gibi şeylerde kullanılır."),
+    it("활석 · talk","talk","🧴","MADEN","한 가지 광물이지만 캐서 베이비파우더 등에 써요.","Tek mineral, ama çıkarılıp bebek pudrası gibi ürünlerde kullanılır."),
+    it("다이아몬드 · elmas","elmas","💎","MADEN","한 가지 광물이고, 사람이 캐서 값지게 써요.","Tek mineral, insanlar çıkarıp değerlendirir."),
+    it("라피스 라줄리 · lapis lazuli","lapis lazuli","🔵","KAYAÇ","값져 보여도 여러 광물이 섞여 있어서 kayaç예요.","Değerli görünse de birden fazla mineral içerdiği için kayaçtır."),
+    it("부석 · pomza","pomza","🫧","KAYAÇ","거품처럼 구멍이 많은 화산 kayaç예요.","Gözenekli, köpüksü volkanik bir kayaçtır."),
+    it("석영암 · kuvarsit","kuvarsit","🤍","KAYAÇ","여러 알갱이가 뭉쳐 굳은 kayaç예요.","Birçok tanenin sıkışarak sertleşmesiyle oluşan bir kayaçtır."),
+    it("휘동석 · kalkopirit","kalkopirit","🟠","MADEN","구리를 얻는 광석이에요.","Bakır elde edilen bir cevherdir."),
+    it("방연석 · galen","galen","⚪","MADEN","납을 얻는 광석이에요.","Kurşun elde edilen bir cevherdir."),
+    it("섬아연석 · sfalerit","sfalerit","🟫","MADEN","아연을 얻는 광석이에요.","Çinko elde edilen bir cevherdir."),
+    it("백운석 · dolomit","dolomit","🤍","MİNERAL","한 가지 광물이에요.","Tek bir mineraldir."),
+    it("공작석 · malahit","malahit","🟢","MADEN","구리를 얻는 광석이에요.","Bakır elde edilen bir cevherdir."),
+    it("흑요석 · obsidyen","obsidyen","🖤","KAYAÇ","화산 유리처럼 굳은 kayaç예요.","Volkanik camsı bir kayaçtır."),
+    it("석회질 응회암 · travertin","travertin","🌊","KAYAÇ","온천수에서 쌓여 굳은 kayaç예요.","Sıcak su kaynaklarında birikerek oluşan bir kayaçtır."),
+    it("루비 · yakut","yakut","🔴","MADEN","한 가지 광물이고, 사람이 캐서 값지게 써요.","Tek mineral, insanlar çıkarıp değerlendirir."),
+    it("벤토나이트 · bentonit","bentonit","🪣","KAYAÇ","여러 광물이 섞인 점토 kayaç예요.","Birden fazla mineral içeren kil kayacıdır.")
+  ]
 ];
+const LEVEL_NAMES = ["초급 · Başlangıç","중급 · Orta","고급 · İleri"];
 
-var order = [], idx = 0, score = 0, stage = 1, done = false;
-
-function shuffle(a) {
-  var b = a.slice();
-  for (var i = b.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = b[i]; b[i] = b[j]; b[j] = t;
-  }
-  return b;
-}
-
-function highlight(n) {
-  document.getElementById("l1").className = "";
-  document.getElementById("l2").className = "";
-  document.getElementById("l3").className = "";
-  if (n) document.getElementById("l" + n).className = "hl";
-}
-
+let level = 0, order = [], idx = 0, score = 0, stage = 1, done = false;
+function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+function label(it) { return it.ko === it.tr ? it.ko : it.ko + " · " + it.tr; }
+function highlight(n) { ["l1","l2","l3"].forEach(id => document.getElementById(id).className = ""); if (n) document.getElementById("l" + n).className = "hl"; }
 function setMsg(html) { document.getElementById("msg").innerHTML = html; }
-
+function showLevels() {
+  document.getElementById("levelScreen").classList.remove("hidden");
+  document.getElementById("gameScreen").classList.add("hidden");
+}
+function pickLevel(n) { level = n; startRound(); }
+function startRound() {
+  order = shuffle(LEVELS[level]).slice(0, ROUND);
+  idx = 0; score = 0; done = false;
+  document.getElementById("levelScreen").classList.add("hidden");
+  document.getElementById("gameScreen").classList.remove("hidden");
+  document.getElementById("levelName").textContent = LEVEL_NAMES[level] + " · 15문제 · 15 soru";
+  show();
+}
 function show() {
-  var it = order[idx];
-  stage = 1;
-  document.getElementById("emo").innerHTML = it.e;
-  document.getElementById("name").innerHTML = it.name;
-  document.getElementById("score").innerHTML = score;
-  document.getElementById("total").innerHTML = idx;
+  const it = order[idx];
+  stage = 1; done = false;
+  document.getElementById("emo").textContent = it.e;
+  document.getElementById("name").textContent = label(it);
+  document.getElementById("score").textContent = score;
+  document.getElementById("progress").textContent = (idx + 1) + " / " + order.length;
   ask();
   setMsg("");
   document.getElementById("nextBtn").classList.add("hidden");
 }
-
 function ask() {
   highlight(stage);
-  if (stage === 1) {
-    document.getElementById("question").innerHTML =
-      "① 여러 가지 물질이 섞여 있나요?<br><span class=\"small\">Birden fazla madde var mı?</span>";
-  } else {
-    document.getElementById("question").innerHTML =
-      "② 사람이 캐서 값지게 쓰나요?<br><span class=\"small\">İnsan çıkarıp kullanıyor mu?</span>";
-  }
+  document.getElementById("question").innerHTML = stage === 1
+    ? "① 여러 가지 물질이 섞여 있나요?<br><span class=\"small\">Birden fazla madde var mı?</span>"
+    : "② 사람이 캐서 값지게 쓰나요?<br><span class=\"small\">İnsan çıkarıp kullanıyor mu?</span>";
   document.getElementById("answers").innerHTML =
     '<button class="yes" onclick="answer(true)">예 · Evet</button>' +
     '<button class="no" onclick="answer(false)">아니요 · Hayır</button>';
 }
-
 function answer(yes) {
   if (done) return;
   if (stage === 1) {
     if (yes) { finish("KAYAÇ", 1); return; }
-    stage = 2;
-    ask();
-    return;
+    stage = 2; ask(); return;
   }
   finish(yes ? "MADEN" : "MİNERAL", yes ? 2 : 3);
 }
-
 function finish(result, rule) {
   done = true;
-  var it = order[idx];
-  var correct = (result === it.type);
+  const it = order[idx];
+  const correct = result === it.type;
   highlight(rule);
   if (correct) score++;
-  document.getElementById("score").innerHTML = score;
+  document.getElementById("score").textContent = score;
   document.getElementById("answers").innerHTML = "";
   document.getElementById("question").innerHTML = "결과 · Sonuç: <b>" + result + "</b>";
-  var head = correct
-    ? '<span class="ok">✅ 맞았어요! · Doğru!</span><br>'
-    : '<span class="bad">아쉬워요 · Olmadı.</span><br>';
-  setMsg(head + '<span class="small">정답 · Doğru cevap: ' + it.type + '<br>' + it.why + '</span>');
+  const head = correct ? '<span class="ok">✅ 맞았어요! · Doğru!</span><br>' : '<span class="bad">아쉬워요 · Olmadı.</span><br>';
+  setMsg(head + '<span class="small">정답 · Doğru cevap: ' + it.type + '<br>' + it.why + '<br>' + it.whyTr + '</span>');
   if (idx < order.length - 1) {
     document.getElementById("nextBtn").classList.remove("hidden");
   } else {
-    setMsg(head + '<b>🏆 끝! 점수 ' + score + ' / ' + order.length + '</b><br><span class="small">Tebrikler! Bitti.</span>');
-  }
-  document.getElementById("total").innerHTML = idx + 1;
-}
-
-function nextItem() {
-  if (idx < order.length - 1) {
-    idx++;
-    done = false;
-    show();
+    setMsg(head + '<b>🏆 끝! 점수 ' + score + ' / ' + order.length + '</b><br><span class="small">Tebrikler! Bitti.</span><br>' +
+      '<button class="next" style="margin-top:8px" onclick="startRound()">다시 15문제 · Yeni 15 soru</button>');
   }
 }
-
-function restart() {
-  order = shuffle(ITEMS);
-  idx = 0;
-  score = 0;
-  done = false;
-  show();
-}
-
-restart();
+function nextItem() { if (idx < order.length - 1) { idx++; show(); } }
+showLevels();
 </script>
 </body>
 </html>
