@@ -21,7 +21,7 @@ button{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15
 .lang button{background:#eceff1;color:#333;}
 .lang button.on{background:#1e88e5;color:#fff;}
 .lvl{width:100%;font-size:17px;padding:16px;border-radius:14px;color:#fff;margin-bottom:10px;}
-.lv-a{background:#43a047;} .lv-b{background:#1e88e5;} .lv-c{background:#8e24aa;}
+.lv-learn{background:#fb8c00;} .lv-a{background:#43a047;} .lv-b{background:#1e88e5;} .lv-c{background:#8e24aa;}
 pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;margin:6px 0;font-family:Consolas,"Courier New",monospace;}
 .hl{background:#fdd835;color:#222;border-radius:4px;padding:0 2px;}
 .msg{font-size:14px;line-height:1.6;min-height:40px;text-align:center;}
@@ -41,9 +41,25 @@ pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13
 <div id="levelScreen">
   <h1 id="t_title"></h1>
   <div class="sub" id="t_lvSub"></div>
+  <button class="lvl lv-learn" id="learnBtn" onclick="showLesson(0)"></button>
   <button class="lvl lv-a" id="lv0" onclick="pickLevel(0)"></button>
   <button class="lvl lv-b" id="lv1" onclick="pickLevel(1)"></button>
   <button class="lvl lv-c" id="lv2" onclick="pickLevel(2)"></button>
+</div>
+
+<div id="lessonScreen" class="hidden">
+  <h1 id="ls_title"></h1>
+  <div class="sub" id="ls_step"></div>
+  <div class="card">
+    <div class="big" id="ls_emo"></div>
+    <div class="nm" id="ls_head"></div>
+    <div class="q" id="ls_body"></div>
+  </div>
+  <div class="row">
+    <button class="ghost" id="ls_prev" onclick="lessonMove(-1)"></button>
+    <button class="next" id="ls_next" onclick="lessonMove(1)"></button>
+  </div>
+  <div class="row" style="margin-top:10px;"><button class="ghost" onclick="showLevels()" id="ls_back"></button></div>
 </div>
 
 <div id="gameScreen" class="hidden">
@@ -180,10 +196,13 @@ function setLang(l) {
   $("t_ruleTitle").textContent = t.ruleTitle; $("t_ruleSub").textContent = t.ruleSub;
   $("l1").textContent = t.rule[0]; $("l2").textContent = t.rule[1]; $("l3").textContent = t.rule[2];
   $("nextBtn").textContent = t.next; $("changeLvBtn").textContent = t.change;
+  $("learnBtn").textContent = l === "tr" ? "📚 Önce öğren" : "📚 먼저 배워요";
+  if (!$("lessonScreen").classList.contains("hidden")) renderLesson();
   if (inGame) { $("levelName").textContent = t.lv[level] + " · 15"; if (done && idx === order.length - 1) finalScreen(); else show(); }
 }
 function showLevels() {
   inGame = false;
+  $("lessonScreen").classList.add("hidden");
   $("levelScreen").classList.remove("hidden");
   $("gameScreen").classList.add("hidden");
 }
@@ -247,6 +266,47 @@ function finalScreen() {
     '<button class="next" style="margin-top:8px" onclick="startRound()">' + t.again + '</button>');
 }
 function nextItem() { if (idx < order.length - 1) { idx++; show(); } }
+
+const LESSONS = [
+  { emo: "🔷", ko: { head: "1. 광물이란?", body: "광물은 땅속에서 자연적으로 만들어진 한 가지 물질이에요. 보통 일정한 화학 성분과 규칙적인 결정 모양을 가져요. 예: 석영, 운모, 방해석." },
+    tr: { head: "1. Mineral nedir?", body: "Mineral, yer altında doğal olarak oluşan, genellikle belirli bir kimyasal bileşimi ve düzenli kristal yapısı olan tek bir maddedir. Örnek: kuvars, mika, kalsit." } },
+  { emo: "🪨", ko: { head: "2. 암석(kayaç)이란?", body: "암석은 여러 광물이 섞여 만들어진 덩어리예요. 화성암(마그마가 식어서), 퇴적암(알갱이가 쌓여서), 변성암(열과 압력으로 바뀌어서) 세 종류가 있어요." },
+    tr: { head: "2. Kayaç nedir?", body: "Kayaç, birden fazla mineralin bir araya gelmesiyle oluşan doğal bir kütledir. Magmatik (magmanın soğumasıyla), sedimanter (tanelerin birikmesiyle) ve metamorfik (ısı ve basınçla değişerek) olmak üzere üç türü vardır." } },
+  { emo: "🥇", ko: { head: "3. 광석(maden)이란?", body: "광석은 사람이 캐서 이용할 수 있는 광물이나 암석이에요. 금, 은, 구리, 철처럼 값지거나 쓸모가 있는 것을 말해요." },
+    tr: { head: "3. Maden (cevher) nedir?", body: "Maden, insanların çıkarıp kullanabildiği mineral veya kayaçtır. Altın, gümüş, bakır ve demir gibi değerli ya da kullanışlı olanlardır." } },
+  { emo: "🧭", ko: { head: "4. 분류 방법", body: "① 여러 물질이 섞였나요? → 암석(KAYAÇ)\n② 사람이 캐서 값지게 쓰나요? → 광석(MADEN)\n③ 그 밖이면 → 광물(MİNERAL)" },
+    tr: { head: "4. Sınıflandırma yöntemi", body: "① Birden fazla madde var mı? → Kayaç (KAYAÇ)\n② İnsanlar çıkarıp değerlendiriyor mu? → Maden (MADEN)\n③ Diğer durumlar → Mineral (MİNERAL)" } },
+  { emo: "🧤", ko: { head: "5. 안전 수칙", body: "광물과 암석을 만진 뒤에는 손을 씻어요. 함부로 깨뜨리거나 입에 넣지 않아요. 날카로운 조각은 조심해요." },
+    tr: { head: "5. Güvenlik kuralları", body: "Mineral ve kayaçlara dokunduktan sonra ellerinizi yıkayın. Kırmayın ve ağzınıza sokmayın. Sivri parçalara dikkat edin." } }
+];
+let lessonIdx = 0;
+function showLesson(i) {
+  lessonIdx = i;
+  ["levelScreen","gameScreen"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  document.getElementById("lessonScreen").classList.remove("hidden");
+  renderLesson();
+}
+function lessonMove(d) {
+  const n = lessonIdx + d;
+  if (n < 0) return;
+  if (n >= LESSONS.length) { showLevels(); return; }
+  lessonIdx = n; renderLesson();
+}
+function renderLesson() {
+  const L = LESSONS[lessonIdx], c = L[lang === "tr" ? "tr" : "ko"];
+  const tr = lang === "tr";
+  $("ls_title").textContent = tr ? "📚 Önce öğrenelim" : "📚 먼저 배워요";
+  $("ls_step").textContent = (lessonIdx + 1) + " / " + LESSONS.length;
+  $("ls_emo").textContent = L.emo;
+  $("ls_head").textContent = c.head;
+  $("ls_body").innerHTML = c.body.replace(/\n/g, "<br>");
+  $("ls_prev").textContent = tr ? "← Geri" : "← 이전";
+  $("ls_next").textContent = lessonIdx === LESSONS.length - 1 ? (tr ? "🎯 Quize başla" : "🎯 퀴즈 시작") : (tr ? "İleri →" : "다음 →");
+  $("ls_prev").style.visibility = lessonIdx === 0 ? "hidden" : "visible";
+  $("ls_back").textContent = tr ? "↩ Seviye seç" : "↩ 단계 고르기";
+  $("learnBtn").textContent = tr ? "📚 Önce öğren" : "📚 먼저 배워요";
+}
+
 setLang(new URLSearchParams(location.search).get("lang") === "tr" ? "tr" : "ko");
 showLevels();
 </script>
