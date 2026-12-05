@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yer Bilimci: 광물 분류 코딩 · Kayaç, Maden, Mineral</title>
+<title>광물 분류 코딩 · Mineral Kodlama</title>
 <style>
 body{margin:0;padding:12px;background:#f1f8e9;color:#333;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;}
 h1{font-size:20px;margin:4px 0 2px;}
@@ -18,6 +18,8 @@ button{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15
 .no{background:#ef6c00;color:#fff;}
 .next{background:#1e88e5;color:#fff;}
 .ghost{background:#eceff1;color:#333;}
+.lang button{background:#eceff1;color:#333;}
+.lang button.on{background:#1e88e5;color:#fff;}
 .lvl{width:100%;font-size:17px;padding:16px;border-radius:14px;color:#fff;margin-bottom:10px;}
 .lv-a{background:#43a047;} .lv-b{background:#1e88e5;} .lv-c{background:#8e24aa;}
 pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;margin:6px 0;font-family:Consolas,"Courier New",monospace;}
@@ -31,20 +33,25 @@ pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13
 </head>
 <body>
 
+<div class="row lang" style="margin-bottom:8px;">
+  <button id="langKo" class="on" onclick="setLang('ko')">🇰🇷 한국어</button>
+  <button id="langTr" onclick="setLang('tr')">🇹🇷 Türkçe</button>
+</div>
+
 <div id="levelScreen">
-  <h1>🪨 광물 분류 코딩 · Mineral Kodlama</h1>
-  <div class="sub">어떤 단계로 할까요? · Hangi seviye? (한 번에 15문제 · Her turda 15 soru)</div>
-  <button class="lvl lv-a" onclick="pickLevel(0)">초급 · Başlangıç</button>
-  <button class="lvl lv-b" onclick="pickLevel(1)">중급 · Orta</button>
-  <button class="lvl lv-c" onclick="pickLevel(2)">고급 · İleri</button>
+  <h1 id="t_title"></h1>
+  <div class="sub" id="t_lvSub"></div>
+  <button class="lvl lv-a" id="lv0" onclick="pickLevel(0)"></button>
+  <button class="lvl lv-b" id="lv1" onclick="pickLevel(1)"></button>
+  <button class="lvl lv-c" id="lv2" onclick="pickLevel(2)"></button>
 </div>
 
 <div id="gameScreen" class="hidden">
-  <h1>🪨 Yer Bilimci: 광물 분류 코딩</h1>
+  <h1 id="t_title2"></h1>
   <div class="sub" id="levelName"></div>
 
   <div class="card">
-    <div class="small" style="text-align:center;">진행 · İlerleme: <span id="progress"></span> · 점수 · Puan: <span id="score">0</span></div>
+    <div class="small" style="text-align:center;"><span id="t_prog"></span> <span id="progress"></span> · <span id="t_score"></span> <span id="score">0</span></div>
     <div class="big" id="emo"></div>
     <div class="nm" id="name"></div>
     <div class="q" id="question"></div>
@@ -52,38 +59,39 @@ pre{background:#263238;color:#eceff1;border-radius:8px;padding:10px;font-size:13
   </div>
 
   <div class="card">
-    <div style="font-weight:bold;margin-bottom:4px;">💻 분류 규칙 코드 · Sınıflandırma kuralı</div>
-    <div class="small">컴퓨터처럼 질문을 차례로 확인해요. · Bilgisayar gibi soruları sırayla kontrol edin.</div>
-    <pre><span id="l1">eğer (birden fazla madde var mı?) ise → KAYAÇ</span>
-<span id="l2">değilse eğer (insan çıkarıp kullanıyor mu?) ise → MADEN</span>
-<span id="l3">değilse → MİNERAL</span></pre>
+    <div style="font-weight:bold;margin-bottom:4px;" id="t_ruleTitle"></div>
+    <div class="small" id="t_ruleSub"></div>
+    <pre><span id="l1"></span>
+<span id="l2"></span>
+<span id="l3"></span></pre>
   </div>
 
   <div class="card">
     <div class="msg" id="msg"></div>
     <div class="row" style="margin-top:6px;">
-      <button class="next hidden" id="nextBtn" onclick="nextItem()">다음 · Sonraki →</button>
-      <button class="ghost" onclick="showLevels()">↺ 단계 바꾸기 · Seviye değiştir</button>
+      <button class="next hidden" id="nextBtn" onclick="nextItem()"></button>
+      <button class="ghost" id="changeLvBtn" onclick="showLevels()"></button>
     </div>
   </div>
 </div>
 
 <script>
 const ROUND = 15;
+function it(ko, tr, e, type, why, whyTr) { const p = ko.split(" · "); return { ko: p[0], tr: p[1] || tr, e, type, why, whyTr }; }
 // 각 항목: [이름(한국어), 이름(튀르키예어), 그림, 분류, 이유(한국어), 이유(튀르키예어)]
 function it(ko, tr, e, type, why, whyTr) { const p = ko.split(" · "); return { ko: p[0], tr: p[1] || tr, e, type, why, whyTr }; }
 const LEVELS = [
   [ // 초급
-    it("granit","granit","🪨","KAYAÇ","여러 광물이 섞여 있는 kayaç예요.","Birden fazla mineral içeren bir kayaçtır."),
-    it("kireçtaşı","kireçtaşı","🪨","KAYAÇ","여러 물질이 섞인 kayaç예요.","Birden fazla madde içeren bir kayaçtır."),
-    it("bazalt","bazalt","⬛","KAYAÇ","화산에서 식어서 생긴 kayaç예요.","Volkanın soğumasıyla oluşan bir kayaçtır."),
-    it("kumtaşı","kumtaşı","🏜️","KAYAÇ","모래 알갱이가 뭉쳐서 된 kayaç예요.","Kum tanelerinin birleşmesiyle oluşan bir kayaçtır."),
-    it("mermer","mermer","🏛️","KAYAÇ","여러 광물이 뭉쳐 된 kayaç예요.","Birkaç mineralin bir araya gelmesiyle oluşan kayaçtır."),
-    it("kuvars","kuvars","🔷","MİNERAL","한 가지 자연 물질이에요. 사람이 따로 쓰지 않아요.","Tek maddeli doğal bir mineraldir. İnsanlar doğrudan kullanmaz."),
-    it("mika","mika","✨","MİNERAL","반짝이는 얇은 판 모양의 mineral이에요.","Parlak, ince tabakalı bir mineraldir."),
-    it("kalsit","kalsit","🤍","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
-    it("jips","jips","❄️","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
-    it("altın","altın","🥇","MADEN","한 가지 물질이고 사람이 캐서 값지게 써요.","Tek madde, insanlar çıkarıp değerlendirir."),
+    it("화강암","granit","🪨","KAYAÇ","여러 광물이 섞여 있는 kayaç예요.","Birden fazla mineral içeren bir kayaçtır."),
+    it("석회암","kireçtaşı","🪨","KAYAÇ","여러 물질이 섞인 kayaç예요.","Birden fazla madde içeren bir kayaçtır."),
+    it("현무암","bazalt","⬛","KAYAÇ","화산에서 식어서 생긴 kayaç예요.","Volkanın soğumasıyla oluşan bir kayaçtır."),
+    it("사암","kumtaşı","🏜️","KAYAÇ","모래 알갱이가 뭉쳐서 된 kayaç예요.","Kum tanelerinin birleşmesiyle oluşan bir kayaçtır."),
+    it("대리암","mermer","🏛️","KAYAÇ","여러 광물이 뭉쳐 된 kayaç예요.","Birkaç mineralin bir araya gelmesiyle oluşan kayaçtır."),
+    it("석영","kuvars","🔷","MİNERAL","한 가지 자연 물질이에요. 사람이 따로 쓰지 않아요.","Tek maddeli doğal bir mineraldir. İnsanlar doğrudan kullanmaz."),
+    it("운모","mika","✨","MİNERAL","반짝이는 얇은 판 모양의 mineral이에요.","Parlak, ince tabakalı bir mineraldir."),
+    it("방해석","kalsit","🤍","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
+    it("석고","jips","❄️","MİNERAL","한 가지 물질로 된 mineral이에요.","Tek maddeden oluşan bir mineraldir."),
+    it("금","altın","🥇","MADEN","한 가지 물질이고 사람이 캐서 값지게 써요.","Tek madde, insanlar çıkarıp değerlendirir."),
     it("은 · gümüş","gümüş","🥈","MADEN","보석과 장신구에 쓰는 maden이에요.","Takı yapımında kullanılan bir madendir."),
     it("구리","bakır","🟤","MADEN","전선을 만드는 데 쓰는 maden이에요.","Kablo yapımında kullanılan bir madendir."),
     it("철","demir","⚙️","MADEN","기계와 건물을 만드는 데 쓰는 maden이에요.","Makine ve yapı malzemesi olarak kullanılan bir madendir."),
@@ -132,45 +140,80 @@ const LEVELS = [
     it("벤토나이트 · bentonit","bentonit","🪣","KAYAÇ","여러 광물이 섞인 점토 kayaç예요.","Birden fazla mineral içeren kil kayacıdır.")
   ]
 ];
-const LEVEL_NAMES = ["초급 · Başlangıç","중급 · Orta","고급 · İleri"];
 
-let level = 0, order = [], idx = 0, score = 0, stage = 1, done = false;
+const TXT = {
+  ko: {
+    title: "🪨 광물 분류 코딩", lvSub: "어떤 단계로 할까요? (한 번에 15문제)",
+    lv: ["초급", "중급", "고급"], prog: "진행", score: "점수", q1: "① 여러 물질이 섞여 있나요?", q2: "② 사람이 캐서 값지게 쓰나요?",
+    yes: "예", no: "아니요", ruleTitle: "💻 분류 규칙", ruleSub: "질문을 차례로 확인해요.",
+    rule: ["섞여 있으면 → 암석(KAYAÇ)", "아니고 사람이 캐서 쓰면 → 광석(MADEN)", "그 밖이면 → 광물(MİNERAL)"],
+    result: "결과", correct: "✅ 맞았어요!", wrong: "아쉬워요.", answer: "정답", next: "다음 →",
+    change: "↺ 단계 바꾸기", again: "다시 15문제", end: "🏆 끝! 점수", types: { KAYAÇ: "암석 (KAYAÇ)", MADEN: "광석 (MADEN)", MİNERAL: "광물 (MİNERAL)" }
+  },
+  tr: {
+    title: "🪨 Yer Bilimci: Mineral Kodlama", lvSub: "Hangi seviye? (Her turda 15 soru)",
+    lv: ["Başlangıç", "Orta", "İleri"], prog: "İlerleme", score: "Puan", q1: "① Birden fazla madde var mı?", q2: "② İnsanlar çıkarıp değerlendiriyor mu?",
+    yes: "Evet", no: "Hayır", ruleTitle: "💻 Sınıflandırma kuralı", ruleSub: "Soruları sırayla kontrol edin.",
+    rule: ["eğer (birden fazla madde var mı?) ise → KAYAÇ", "değilse eğer (insan çıkarıp kullanıyor mu?) ise → MADEN", "değilse → MİNERAL"],
+    result: "Sonuç", correct: "✅ Doğru!", wrong: "Olmadı.", answer: "Doğru cevap", next: "Sonraki →",
+    change: "↺ Seviye değiştir", again: "Yeni 15 soru", end: "🏆 Bitti! Puan", types: { KAYAÇ: "KAYAÇ", MADEN: "MADEN", MİNERAL: "MİNERAL" }
+  }
+};
+let lang = "ko", level = 0, order = [], idx = 0, score = 0, stage = 1, done = false, inGame = false;
+const T = () => TXT[lang];
+const $ = id => document.getElementById(id);
 function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
-function label(it) { return it.ko === it.tr ? it.ko : it.ko + " · " + it.tr; }
-function highlight(n) { ["l1","l2","l3"].forEach(id => document.getElementById(id).className = ""); if (n) document.getElementById("l" + n).className = "hl"; }
-function setMsg(html) { document.getElementById("msg").innerHTML = html; }
+function nameOf(item) { return lang === "tr" ? item.tr : item.ko; }
+function whyOf(item) { return lang === "tr" ? item.whyTr : item.why; }
+function highlight(n) { ["l1","l2","l3"].forEach(id => $(id).className = ""); if (n) $("l" + n).className = "hl"; }
+function setMsg(html) { $("msg").innerHTML = html; }
+function setLang(l) {
+  lang = l;
+  $("langKo").classList.toggle("on", l === "ko");
+  $("langTr").classList.toggle("on", l === "tr");
+  document.documentElement.lang = l === "tr" ? "tr" : "ko";
+  const t = T();
+  $("t_title").textContent = t.title; $("t_title2").textContent = t.title;
+  $("t_lvSub").textContent = t.lvSub;
+  $("lv0").textContent = t.lv[0] + " · 15"; $("lv1").textContent = t.lv[1] + " · 15"; $("lv2").textContent = t.lv[2] + " · 15";
+  $("t_prog").textContent = t.prog + ":"; $("t_score").textContent = t.score + ":";
+  $("t_ruleTitle").textContent = t.ruleTitle; $("t_ruleSub").textContent = t.ruleSub;
+  $("l1").textContent = t.rule[0]; $("l2").textContent = t.rule[1]; $("l3").textContent = t.rule[2];
+  $("nextBtn").textContent = t.next; $("changeLvBtn").textContent = t.change;
+  if (inGame) { $("levelName").textContent = t.lv[level] + " · 15"; if (done && idx === order.length - 1) finalScreen(); else show(); }
+}
 function showLevels() {
-  document.getElementById("levelScreen").classList.remove("hidden");
-  document.getElementById("gameScreen").classList.add("hidden");
+  inGame = false;
+  $("levelScreen").classList.remove("hidden");
+  $("gameScreen").classList.add("hidden");
 }
 function pickLevel(n) { level = n; startRound(); }
 function startRound() {
   order = shuffle(LEVELS[level]).slice(0, ROUND);
-  idx = 0; score = 0; done = false;
-  document.getElementById("levelScreen").classList.add("hidden");
-  document.getElementById("gameScreen").classList.remove("hidden");
-  document.getElementById("levelName").textContent = LEVEL_NAMES[level] + " · 15문제 · 15 soru";
+  idx = 0; score = 0; done = false; inGame = true;
+  $("levelScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  $("levelName").textContent = T().lv[level] + " · 15";
   show();
 }
 function show() {
-  const it = order[idx];
+  const item = order[idx];
   stage = 1; done = false;
-  document.getElementById("emo").textContent = it.e;
-  document.getElementById("name").textContent = label(it);
-  document.getElementById("score").textContent = score;
-  document.getElementById("progress").textContent = (idx + 1) + " / " + order.length;
+  $("emo").textContent = item.e;
+  $("name").textContent = nameOf(item);
+  $("score").textContent = score;
+  $("progress").textContent = (idx + 1) + " / " + order.length;
   ask();
   setMsg("");
-  document.getElementById("nextBtn").classList.add("hidden");
+  $("nextBtn").classList.add("hidden");
 }
 function ask() {
   highlight(stage);
-  document.getElementById("question").innerHTML = stage === 1
-    ? "① 여러 가지 물질이 섞여 있나요?<br><span class=\"small\">Birden fazla madde var mı?</span>"
-    : "② 사람이 캐서 값지게 쓰나요?<br><span class=\"small\">İnsan çıkarıp kullanıyor mu?</span>";
-  document.getElementById("answers").innerHTML =
-    '<button class="yes" onclick="answer(true)">예 · Evet</button>' +
-    '<button class="no" onclick="answer(false)">아니요 · Hayır</button>';
+  const t = T();
+  $("question").innerHTML = stage === 1 ? "" + t.q1 + "" : t.q2;
+  $("answers").innerHTML =
+    '<button class="yes" onclick="answer(true)">' + t.yes + '</button>' +
+    '<button class="no" onclick="answer(false)">' + t.no + '</button>';
 }
 function answer(yes) {
   if (done) return;
@@ -182,23 +225,29 @@ function answer(yes) {
 }
 function finish(result, rule) {
   done = true;
-  const it = order[idx];
-  const correct = result === it.type;
+  const item = order[idx];
+  const t = T();
+  const correct = result === item.type;
   highlight(rule);
   if (correct) score++;
-  document.getElementById("score").textContent = score;
-  document.getElementById("answers").innerHTML = "";
-  document.getElementById("question").innerHTML = "결과 · Sonuç: <b>" + result + "</b>";
-  const head = correct ? '<span class="ok">✅ 맞았어요! · Doğru!</span><br>' : '<span class="bad">아쉬워요 · Olmadı.</span><br>';
-  setMsg(head + '<span class="small">정답 · Doğru cevap: ' + it.type + '<br>' + it.why + '<br>' + it.whyTr + '</span>');
+  $("score").textContent = score;
+  $("answers").innerHTML = "";
+  $("question").innerHTML = t.result + ": <b>" + t.types[result] + "</b>";
+  const head = correct ? '<span class="ok">' + t.correct + '</span><br>' : '<span class="bad">' + t.wrong + '</span><br>';
+  setMsg(head + '<span class="small">' + t.answer + ': ' + t.types[item.type] + '<br>' + whyOf(item) + '</span>');
   if (idx < order.length - 1) {
-    document.getElementById("nextBtn").classList.remove("hidden");
+    $("nextBtn").classList.remove("hidden");
   } else {
-    setMsg(head + '<b>🏆 끝! 점수 ' + score + ' / ' + order.length + '</b><br><span class="small">Tebrikler! Bitti.</span><br>' +
-      '<button class="next" style="margin-top:8px" onclick="startRound()">다시 15문제 · Yeni 15 soru</button>');
+    finalScreen();
   }
 }
+function finalScreen() {
+  const t = T();
+  setMsg('<b>' + t.end + ' ' + score + ' / ' + order.length + '</b><br>' +
+    '<button class="next" style="margin-top:8px" onclick="startRound()">' + t.again + '</button>');
+}
 function nextItem() { if (idx < order.length - 1) { idx++; show(); } }
+setLang(new URLSearchParams(location.search).get("lang") === "tr" ? "tr" : "ko");
 showLevels();
 </script>
 </body>

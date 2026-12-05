@@ -14,20 +14,26 @@ h1{font-size:22px;margin:12px 0 4px;}
 .pc span{font-size:34px;}
 .pc-song{background:#4dabf7;} .pc-jun{background:#69db7c;} .pc-rim{background:#ffa94d;}
 .pc-bible{background:#845ef7;} .pc-sci{background:#20c997;}
+.lang{margin-bottom:10px;}
+.lang button{border:2px solid #868e96;background:#fff;color:#333;border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;margin:0 4px;}
+.lang button.on{background:#1e88e5;color:#fff;border-color:#1e88e5;}
+.btnb{border:none;border-radius:8px;padding:8px 14px;background:#1e88e5;color:#fff;font-size:14px;cursor:pointer;margin-left:6px;}
 .hidden{display:none;}
-#play{height:100vh;flex-direction:column;}
+#play{height:100vh;flex-direction:column;display:flex;}
 #play.hidden{display:none;}
-#play{display:flex;}
 #bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
 #bar b{font-size:16px;}
-.btnb{border:none;border-radius:8px;padding:8px 14px;background:#1e88e5;color:#fff;font-size:14px;cursor:pointer;margin-left:6px;}
 iframe{flex:1;border:0;width:100%;}
 </style>
 </head>
 <body>
+<div class="screen lang">
+  <button id="hKo" class="on" onclick="setLang('ko')">🇰🇷 한국어</button>
+  <button id="hTr" onclick="setLang('tr')">🇹🇷 Türkçe</button>
+</div>
 <div id="whoScreen" class="screen">
-  <h1>📚 누가 할까요?</h1>
-  <div class="sub">이름을 골라 주세요 · Kim oynayacak?</div>
+  <h1 id="w_title"></h1>
+  <div class="sub" id="w_sub"></div>
   <div class="cards">
     <button class="pc pc-song" data-p="쏭"><span>🌟</span>쏭</button>
     <button class="pc pc-jun" data-p="쭌"><span>🌈</span>쭌</button>
@@ -36,31 +42,61 @@ iframe{flex:1;border:0;width:100%;}
 </div>
 <div id="subjScreen" class="screen hidden">
   <h1 id="subjTitle"></h1>
-  <div class="sub">무엇을 할까요? · Ne yapalım?</div>
+  <div class="sub" id="s_sub"></div>
   <div class="cards">
-    <button class="pc pc-bible" id="pickBible"><span>📖</span>성경 퀴즈 · Kutsal Kitap</button>
-    <button class="pc pc-sci" id="pickSci"><span>🪨</span>광물 분류 과학 · Mineral Bilimi</button>
+    <button class="pc pc-bible" id="pickBible"><span>📖</span><b id="s_bible"></b></button>
+    <button class="pc pc-sci" id="pickSci"><span>🪨</span><b id="s_sci"></b></button>
   </div>
-  <div style="margin-top:16px;"><button class="btnb" id="backWho">↩ 다른 친구 · Başka</button></div>
+  <div style="margin-top:16px;"><button class="btnb" id="backWho"></button></div>
 </div>
 <div id="play" class="hidden">
-  <div id="bar"><b id="who"></b><span><button class="btnb" id="backSubj">↩ 과목 · Ders</button><button class="btnb" id="backWho2">👤 이름 · İsim</button></span></div>
+  <div id="bar"><b id="who"></b><span><button class="btnb" id="backSubj"></button><button class="btnb" id="backWho2"></button></span></div>
   <iframe id="frame" src="about:blank" title="학습"></iframe>
 </div>
 <script>
-let name = null;
+let name = null, lang = "ko";
 const $ = id => document.getElementById(id);
+const TX = {
+  ko: { w: "📚 누가 할까요?", ws: "이름을 골라 주세요", s: "무엇을 할까요?", ssub: "공부할 내용을 골라 주세요",
+        bible: "성경 퀴즈", sci: "광물 분류 과학", back: "↩ 다른 친구", subj: "↩ 과목", who: "👤 이름", whoLabel: "광물 분류 과학", bibleLabel: "성경 퀴즈" },
+  tr: { w: "📚 Kim oynayacak?", ws: "Bir isim seçin", s: "Ne yapalım?", ssub: "Bir konu seçin",
+        bible: "Kutsal Kitap Quizi", sci: "Mineral Bilimi", back: "↩ Başka arkadaş", subj: "↩ Ders", who: "👤 İsim", whoLabel: "Mineral Bilimi", bibleLabel: "Kutsal Kitap Quizi" }
+};
+function setLang(l) {
+  lang = l;
+  const t = TX[l];
+  $("hKo").classList.toggle("on", l === "ko"); $("hTr").classList.toggle("on", l === "tr");
+  $("w_title").textContent = t.w; $("w_sub").textContent = t.ws;
+  $("s_sub").textContent = t.ssub; $("s_bible").textContent = t.bible; $("s_sci").textContent = t.sci;
+  $("backWho").textContent = t.back; $("backSubj").textContent = t.subj; $("backWho2").textContent = t.who;
+  if (name) $("subjTitle").textContent = name + " · " + t.s;
+  if (!$("play").classList.contains("hidden")) {
+    // keep the open app in sync with the chosen language
+    const cur = $("frame").getAttribute("src");
+    if (cur && cur.indexOf("about:") !== 0) openApp(cur.indexOf("bible") >= 0 ? "bible" : "sci");
+  }
+}
 function show(id) { ["whoScreen","subjScreen","play"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
 function showWho() { name = null; $("frame").src = "about:blank"; show("whoScreen"); }
-function showSubj() { $("frame").src = "about:blank"; $("subjTitle").textContent = name + " 님, 무엇을 할까요?"; show("subjScreen"); }
-function openBible() { show("play"); $("who").textContent = name + " · 성경 퀴즈"; $("frame").src = "bible.html?who=" + encodeURIComponent(name); }
-function openSci() { show("play"); $("who").textContent = name + " · 광물 분류"; $("frame").src = "mineral.html"; }
+function showSubj() { $("frame").src = "about:blank"; $("subjTitle").textContent = name + " · " + TX[lang].s; show("subjScreen"); }
+function openApp(which) {
+  show("play");
+  const t = TX[lang];
+  if (which === "bible") {
+    $("who").textContent = name + " · " + t.bibleLabel;
+    $("frame").src = "bible.html?who=" + encodeURIComponent(name) + "&lang=" + lang;
+  } else {
+    $("who").textContent = name + " · " + t.whoLabel;
+    $("frame").src = "mineral.html?lang=" + lang;
+  }
+}
 document.querySelectorAll(".pc[data-p]").forEach(b => b.onclick = () => { name = b.dataset.p; showSubj(); });
-$("pickBible").onclick = openBible;
-$("pickSci").onclick = openSci;
+$("pickBible").onclick = () => openApp("bible");
+$("pickSci").onclick = () => openApp("sci");
 $("backWho").onclick = showWho;
 $("backWho2").onclick = showWho;
 $("backSubj").onclick = showSubj;
+setLang("ko");
 </script>
 </body>
 </html>
